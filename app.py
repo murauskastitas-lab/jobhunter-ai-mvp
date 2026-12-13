@@ -5,6 +5,7 @@ from dotenv import load_dotenv
 from openai import OpenAI
 from pypdf import PdfReader
 from docx import Document
+from job_search_rules import filter_job, is_target_country
 load_dotenv(); app=Flask(__name__); app.secret_key=os.getenv('FLASK_SECRET_KEY',secrets.token_hex(32)); app.config['MAX_CONTENT_LENGTH']=8*1024*1024
 DB_PATH=os.getenv('DATABASE_PATH','jobhunter.db'); OPENAI_API_KEY=os.getenv('OPENAI_API_KEY',''); OPENAI_MODEL=os.getenv('OPENAI_MODEL','gpt-5-mini'); client=OpenAI(api_key=OPENAI_API_KEY,timeout=20,max_retries=0) if OPENAI_API_KEY else None
 def db(): c=sqlite3.connect(DB_PATH); c.row_factory=sqlite3.Row; return c
@@ -61,44 +62,44 @@ def parse_profile(text):
  e,p=detect_contacts(text); x=local_profile(text,e,p); x['missing_required']=[k for k,v in [('email',e),('phone',p),('first_name',x['first_name']),('last_name',x['last_name'])] if not v]+(['work_experience'] if not x['work_experience'] else []); x['profile_ready']=not x['missing_required']; return x
 def fetch_json(url):
  with urllib.request.urlopen(urllib.request.Request(url,headers={'User-Agent':'JobHunterAI/1.0','Accept':'application/json'}),timeout=10,context=ssl.create_default_context()) as r:return json.loads(r.read().decode('utf-8',errors='ignore'))
-COUNTRY_TERMS={'lithuania':['lithuania','vilnius','kaunas','klaipeda','siauliai','panevezys','šiauliai','panevėžys'],'philippines':['philippines','manila','taguig','cebu','makati','quezon city','pasig','davao'],'germany':['germany','berlin','munich','hamburg','frankfurt','cologne'],'norway':['norway','oslo','bergen','stavanger','trondheim'],'thailand':['thailand','bangkok','chiang mai','phuket','pattaya'],'united kingdom':['united kingdom','uk','london','manchester','birmingham','edinburgh'],'usa':['usa','united states','new york','california','texas','florida']}
-COUNTRY_CODE={'lithuania':'lt','germany':'de','norway':'no','thailand':'th','philippines':'ph','united kingdom':'gb','usa':'us'}
+COUNTRY_TERMS={'lithuania':['lithuania','vilnius','kaunas','klaipeda','siauliai','panevezys','šiauliai','panevėžys'],'philippines':['philippines','manila','taguig','cebu','makati','quezon city','pasig','davao'],'germany':['germany','berlin','munich','hamburg','frankfurt','cologne'],'norway':['norway','oslo','bergen','stavanger','trondheim'],'thailand':['thailand','bangkok','chiang mai','phuket','pattaya'],'united kingdom':['united kingdom','uk','london','manchester','birmingham','edinburgh'],'usa':['usa','united states','new york','california','texas','florida'],'netherlands':['netherlands','the netherlands','holland','amsterdam','rotterdam','the hague','den haag','utrecht','eindhoven','tilburg','groningen'],'denmark':['denmark','copenhagen','aarhus','odense','aalborg','esbjerg']}
+COUNTRY_CODE={'lithuania':'lt','germany':'de','norway':'no','thailand':'th','philippines':'ph','united kingdom':'gb','usa':'us','netherlands':'nl','denmark':'dk'}
 def discover_jobs(location,remote,titles):
- jobs=[]; loc=(location or '').strip().lower(); terms=COUNTRY_TERMS.get(loc,[loc] if loc else [])
+ jobs=[]; loc=(location or '').strip().lower(); terms=COUNTRY_TERMS.get(loc,[loc] if loc else []); target_country=is_target_country(loc); remote_required=not target_country
  try:
   data=fetch_json('https://www.arbeitnow.com/api/job-board-api')
   for j in data.get('data',[]):
    hay=' '.join(str(j.get(k,'')) for k in ['title','description','company_name','location','tags']).lower()
-   if loc and not remote and terms and not any(t in hay for t in terms): continue
-   if remote and not (j.get('remote') or 'remote' in hay): continue
-   jobs.append({'title':j.get('title',''),'company':j.get('company_name',''),'location':j.get('location',''),'url':j.get('url',''),'source':'Arbeitnow'})
+   if loc and terms and not any(t in hay for t in terms): continue
+   if remote_required and not (j.get('remote') or 'remote' in hay): continue
+   jobs.append({'title':j.get('title',''),'company':j.get('company_name',''),'location':j.get('location',''),'url':j.get('url',''),'source':'Arbeitnow','description':j.get('description',''),'employment_type':j.get('job_types') or j.get('job_type') or '','remote':bool(j.get('remote')),'candidate_required_location':j.get('candidate_required_location','')})
  except Exception as e: app.logger.warning('Arbeitnow failed: %s',e)
- if remote:
+ if remote or target_country:
   try:
    data=fetch_json('https://remotive.com/api/remote-jobs')
    for j in data.get('jobs',[]):
     hay=' '.join(str(j.get(k,'')) for k in ['title','description','company_name','candidate_required_location']).lower(); req=str(j.get('candidate_required_location','')).lower()
     if loc and loc!='worldwide' and terms and not any(t in hay or t in req for t in terms): continue
-    jobs.append({'title':j.get('title',''),'company':j.get('company_name',''),'location':j.get('candidate_required_location','Remote'),'url':j.get('url',''),'source':'Remotive'})
+    jobs.append({'title':j.get('title',''),'company':j.get('company_name',''),'location':j.get('candidate_required_location','Remote'),'url':j.get('url',''),'source':'Remotive','description':j.get('description',''),'employment_type':j.get('job_type',''),'remote':True,'candidate_required_location':j.get('candidate_required_location','')})
   except Exception as e: app.logger.warning('Remotive failed: %s',e)
   try:
    geo=COUNTRY_CODE.get(loc,''); url='https://jobicy.com/api/v2/remote-jobs?count=100'+(('&geo='+geo) if geo else '')
    data=fetch_json(url)
-   for j in data.get('jobs',[]): jobs.append({'title':j.get('jobTitle',''),'company':j.get('companyName',''),'location':j.get('jobGeo','Remote'),'url':j.get('url',''),'source':'Jobicy'})
+   for j in data.get('jobs',[]): jobs.append({'title':j.get('jobTitle',''),'company':j.get('companyName',''),'location':j.get('jobGeo','Remote'),'url':j.get('url',''),'source':'Jobicy','description':j.get('jobDescription',''),'employment_type':j.get('jobType',''),'remote':True,'candidate_required_location':j.get('jobGeo','')})
   except Exception as e: app.logger.warning('Jobicy failed: %s',e)
  app_id=os.getenv('ADZUNA_APP_ID',''); app_key=os.getenv('ADZUNA_APP_KEY',''); code=COUNTRY_CODE.get(loc,'')
  if app_id and app_key and code:
   try:
    for page in range(1,4):
     url=f'https://api.adzuna.com/v1/api/jobs/{code}/search/{page}?app_id={urllib.parse.quote(app_id)}&app_key={urllib.parse.quote(app_key)}&results_per_page=50&content-type=application/json'; data=fetch_json(url)
-    for j in data.get('results',[]): jobs.append({'title':j.get('title',''),'company':(j.get('company') or {}).get('display_name',''),'location':(j.get('location') or {}).get('display_name',''),'url':j.get('redirect_url',''),'source':'Adzuna'})
+    for j in data.get('results',[]): jobs.append({'title':j.get('title',''),'company':(j.get('company') or {}).get('display_name',''),'location':(j.get('location') or {}).get('display_name',''),'url':j.get('redirect_url',''),'source':'Adzuna','description':j.get('description',''),'employment_type':j.get('contract_time') or j.get('contract_type') or '','remote':bool(j.get('remote')),'candidate_required_location':(j.get('location') or {}).get('display_name','')})
     if len(data.get('results',[]))<50: break
   except Exception as e: app.logger.warning('Adzuna failed: %s',e)
  seen=set(); out=[]
  for j in jobs:
   title=re.sub(r'\s+',' ',j['title']).strip(); company=re.sub(r'\s+',' ',j['company']).strip(); url=j.get('url','').strip(); key=(re.sub(r'\W','',title.lower()),re.sub(r'\W','',company.lower()))+((url.split('?')[0],) if url else ())
   if title and key not in seen: seen.add(key); j['title']=title; j['company']=company; out.append(j)
- return out[:500]
+ return [j for j in out if filter_job(j, loc)][:500]
 def _tokens(s): return set(re.findall(r'[a-z0-9+#.]{2,}',str(s).lower()))
 def _deterministic_score(profile,job):
  title=_tokens(job.get('title','')); text=_tokens(' '.join(str(job.get(k,'')) for k in ['title','company','location']))
