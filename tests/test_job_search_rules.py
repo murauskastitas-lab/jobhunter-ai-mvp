@@ -26,7 +26,7 @@ class SearchRulesTests(unittest.TestCase):
     def test_worldwide_remote_allowed(self):
         self.assertTrue(filter_job(sample(location="Remote", candidate_required_location="Worldwide"), ""))
     def test_missing_full_time_evidence_rejected(self):
-        self.assertFalse(filter_job(sample(description="Service desk support position."), "netherlands"))
+        self.assertFalse(filter_job(sample(description="Service desk support position.", employment_type=""), "netherlands"))
 
 if __name__ == "__main__":
     unittest.main()
