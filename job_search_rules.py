@@ -31,6 +31,8 @@ def _has_required_language(text, language):
     patterns = (
         rf"\b{lang}\b[^.\n]{{0,90}}\b(required|mandatory|must|fluent|native|professional proficiency)\b",
         rf"\b(required|mandatory|must|fluent|native|professional proficiency)\b[^.\n]{{0,90}}\b{lang}\b",
+        rf"\b(must|need|require|requiring)\b[^.\n]{{0,60}}\b{lang}\b",
+        rf"\b(fluent|proficient|native)\s+(in\s+)?{lang}\b",
         rf"\b{lang}[- ]speaking\b",
     )
     return any(re.search(p, text, re.I) for p in patterns)
@@ -68,7 +70,14 @@ def _too_senior(text):
 
 def _worldwide_remote(job, text):
     location = str(job.get("candidate_required_location") or job.get("location") or "").lower()
-    return any(marker in (location + " " + text[:5000]) for marker in WORLDWIDE_MARKERS)
+    description = str(job.get("description") or "").lower()
+    markers = (
+        "worldwide", "anywhere in the world", "any country", "work from anywhere",
+        "global remote", "open to all countries", "open to applicants worldwide",
+        "worldwide applicants", "candidates worldwide", "remote worldwide",
+        "distributed worldwide",
+    )
+    return any(marker in location for marker in markers) or any(marker in description[:5000] for marker in markers)
 
 
 def filter_job(job, search_location):
@@ -87,6 +96,8 @@ def filter_job(job, search_location):
     if _has_required_language(text, "dutch") or _has_required_language(text, "danish"):
         return False
     if _degree_is_mandatory(text) or _too_senior(text):
+        return False
+    if re.search(r"\b(senior|lead|manager|head of)\b", title, re.I):
         return False
     role = any(term in title.lower() for term in ROLE_TERMS)
     lithuanian = any(term in text for term in LITHUANIAN_TERMS) and role
