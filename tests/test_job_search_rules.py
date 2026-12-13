@@ -11,6 +11,8 @@ class SearchRulesTests(unittest.TestCase):
         self.assertTrue(filter_job(sample(), "netherlands"))
     def test_danish_language_requirement_rejected(self):
         self.assertFalse(filter_job(sample(description="Full-time. Danish is required."), "denmark"))
+    def test_must_be_fluent_in_dutch_rejected(self):
+        self.assertFalse(filter_job(sample(description="Full-time. Must be fluent in Dutch."), "netherlands"))
     def test_part_time_rejected(self):
         self.assertFalse(filter_job(sample(employment_type="part_time"), "netherlands"))
     def test_ai_training_rejected(self):
