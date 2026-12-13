@@ -79,7 +79,7 @@ def discover_jobs(location,remote,titles):
    data=fetch_json('https://remotive.com/api/remote-jobs')
    for j in data.get('jobs',[]):
     hay=' '.join(str(j.get(k,'')) for k in ['title','description','company_name','candidate_required_location']).lower(); req=str(j.get('candidate_required_location','')).lower()
-    if loc and loc!='worldwide' and terms and not any(t in hay or t in req for t in terms): continue
+    if loc and loc not in ('netherlands','denmark','worldwide') and terms and not any(t in hay or t in req for t in terms): continue
     jobs.append({'title':j.get('title',''),'company':j.get('company_name',''),'location':j.get('candidate_required_location','Remote'),'url':j.get('url',''),'source':'Remotive','description':j.get('description',''),'employment_type':j.get('job_type',''),'remote':True,'candidate_required_location':j.get('candidate_required_location','')})
   except Exception as e: app.logger.warning('Remotive failed: %s',e)
   try:
