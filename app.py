@@ -191,4 +191,17 @@ def not_found(e):
  return render_template('index.html'),404
 @app.errorhandler(413)
 def too_large(e): return jsonify(error='CV is too large. Maximum size is 8 MB.'),413
+
+def start_background_alerts():
+    """Start one in-process scheduler when explicitly enabled in deployment."""
+    if os.getenv('ENABLE_JOB_ALERTS', '').lower() not in ('1', 'true', 'yes'):
+        return
+    try:
+        from alert_worker import start_scheduler
+        start_scheduler()
+    except Exception:
+        app.logger.exception('Could not start the email alert scheduler')
+
+start_background_alerts()
+
 if __name__=='__main__': app.run(host='0.0.0.0',port=int(os.getenv('PORT','5000')))

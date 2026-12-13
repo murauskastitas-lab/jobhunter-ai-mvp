@@ -6,27 +6,89 @@
     "denmark_work_authorization": "EU citizen; user confirms required documents are available; no employer sponsorship filter",
     "experience_target_years": 1,
     "education": "No university degree; exclude roles where a degree is mandatory",
-    "languages": ["Lithuanian", "English"],
-    "exclude_mandatory_languages": ["Dutch", "Danish"]
+    "languages": [
+      "Lithuanian",
+      "English"
+    ],
+    "exclude_mandatory_languages": [
+      "Dutch",
+      "Danish"
+    ]
   },
   "search": {
-    "primary_countries": ["Netherlands", "Denmark"],
-    "primary_country_work_modes": ["remote", "hybrid", "onsite"],
+    "primary_countries": [
+      "Netherlands",
+      "Denmark"
+    ],
+    "primary_country_work_modes": [
+      "remote",
+      "hybrid",
+      "onsite"
+    ],
     "other_countries": "fully_remote_only",
     "other_country_eligibility": "must_explicitly_accept_worldwide_applicants",
-    "employment_types": ["full-time", "permanent", "indefinite", "long-term full-time"],
-    "salary_target": {"amount": 2500, "currency": "EUR", "period": "month", "basis": "gross", "soft_target": true},
+    "employment_types": [
+      "full-time",
+      "permanent",
+      "indefinite",
+      "long-term full-time"
+    ],
+    "salary_target": {
+      "amount": 2500,
+      "currency": "EUR",
+      "period": "month",
+      "basis": "gross",
+      "soft_target": true
+    },
     "role_tracks": [
-      {"name": "Lithuanian-speaking support", "titles": ["Lithuanian Customer Support", "Lithuanian Technical Support", "Lithuanian Service Desk", "Customer Experience Specialist", "Client Support"]},
-      {"name": "English-language IT support", "titles": ["Service Desk Analyst L1", "IT Support Specialist", "Helpdesk Analyst", "Technical Support Specialist", "Desktop Support", "Application Support Analyst", "Junior IT Operations"]}
+      {
+        "name": "Lithuanian-speaking support",
+        "titles": [
+          "Lithuanian Customer Support",
+          "Lithuanian Technical Support",
+          "Lithuanian Service Desk",
+          "Customer Experience Specialist",
+          "Client Support"
+        ]
+      },
+      {
+        "name": "English-language IT support",
+        "titles": [
+          "Service Desk Analyst L1",
+          "IT Support Specialist",
+          "Helpdesk Analyst",
+          "Technical Support Specialist",
+          "Desktop Support",
+          "Application Support Analyst",
+          "Junior IT Operations"
+        ]
+      }
     ],
     "minimum_experience": "approximately 1 year; entry-level and junior roles acceptable",
-    "exclude": ["part-time", "freelance", "gig", "microtask", "temporary", "seasonal", "AI training", "data annotation", "data labeling", "translation", "interpreter", "mandatory Dutch", "mandatory Danish", "mandatory university degree", "clearly senior roles requiring 3+ years"],
+    "exclude": [
+      "part-time",
+      "freelance",
+      "gig",
+      "microtask",
+      "temporary",
+      "seasonal",
+      "AI training",
+      "data annotation",
+      "data labeling",
+      "translation",
+      "interpreter",
+      "mandatory Dutch",
+      "mandatory Danish",
+      "mandatory university degree",
+      "clearly senior roles requiring 3+ years"
+    ],
     "employer_quality": "Prefer identifiable established employers and original company career pages; verify before applying."
   },
   "automation": {
     "search_interval_hours": 4,
-    "status": "profile configured; continuous scheduled scanning and notifications are not yet deployed",
-    "notifications": "not configured"
+    "status": "background scanner code added; activate with Railway variables and SMTP credentials",
+    "notifications": "email digest for new vacancies; destination set by JOB_ALERT_EMAIL",
+    "deduplication": "SQLite alerted_jobs table prevents repeat alerts per saved CV profile and vacancy URL",
+    "first_scan": "2 minutes after service startup"
   }
 }
